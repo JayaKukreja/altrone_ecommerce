@@ -2,25 +2,93 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:altrone_ecommerce/app.dart';
 import 'package:altrone_ecommerce/features/cart/cart_provider.dart';
+import 'package:altrone_ecommerce/features/products/data/product_model.dart';
+import 'package:altrone_ecommerce/features/products/data/product_repository.dart';
+import 'package:altrone_ecommerce/features/products/presentation/product_list_screen.dart';
 import 'package:altrone_ecommerce/features/products/presentation/products_provider.dart';
 
 void main() {
-  testWidgets('app starts with Material 3 and app-level providers', (
+  testWidgets('listing displays products, filters, and adds to cart', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const AltroneApp());
-
-    expect(find.text('Storefront coming soon.'), findsOneWidget);
-    final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(materialApp.theme?.useMaterial3, isTrue);
-
-    final context = tester.element(find.text('Storefront coming soon.'));
-    expect(
-      Provider.of<ProductsProvider>(context, listen: false).products,
-      isEmpty,
+    final productsProvider = ProductsProvider(
+      _FakeProductRepository([_shirt, _book]),
     );
-    expect(Provider.of<CartProvider>(context, listen: false).itemCount, 0);
+    final cartProvider = CartProvider();
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: productsProvider),
+          ChangeNotifierProvider.value(value: cartProvider),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(useMaterial3: true),
+          home: const ProductListScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Altrone Store'), findsOneWidget);
+    expect(find.text(_shirt.title), findsOneWidget);
+    expect(find.text(_book.title), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Clothing'), findsOneWidget);
+
+    await tester.tap(find.text('Clothing'));
+    await tester.pump();
+    expect(find.text(_shirt.title), findsOneWidget);
+    expect(find.text(_book.title), findsNothing);
+
+    await tester.tap(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'linen');
+    await tester.pump();
+    expect(find.text(_shirt.title), findsOneWidget);
+
+    await tester.tap(find.text('Add to cart'));
+    await tester.pump();
+    expect(cartProvider.itemCount, 1);
+    expect(cartProvider.quantities[_shirt.id], 1);
+
+    await tester.tap(find.byTooltip('Shopping cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Cart'), findsOneWidget);
+    expect(find.text(_shirt.title), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Altrone Store'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
   });
 }
+
+class _FakeProductRepository extends ProductRepository {
+  _FakeProductRepository(this.products);
+
+  final List<Product> products;
+
+  @override
+  Future<List<Product>> fetchProducts() async => products;
+}
+
+const _shirt = Product(
+  id: 1,
+  title: 'Linen Shirt',
+  price: 25.5,
+  description: 'A lightweight shirt.',
+  category: 'clothing',
+  image: 'https://example.com/shirt.png',
+  rating: ProductRating(rate: 4.5, count: 12),
+);
+
+const _book = Product(
+  id: 2,
+  title: 'Flutter Book',
+  price: 19.99,
+  description: 'A programming book.',
+  category: 'books',
+  image: 'https://example.com/book.png',
+);
