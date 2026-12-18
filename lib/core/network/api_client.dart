@@ -27,13 +27,23 @@ class ApiClient {
 }
 
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode});
+  const ApiException(this.message, {this.statusCode, this.isRetryable = false});
 
   final String message;
   final int? statusCode;
+  final bool isRetryable;
 
   factory ApiException.fromDioException(DioException error) {
     final statusCode = error.response?.statusCode;
+    final isRetryable = switch (error.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout ||
+      DioExceptionType.connectionError => true,
+      DioExceptionType.badResponse =>
+        statusCode != null && statusCode >= 500 && statusCode < 600,
+      _ => false,
+    };
     final message = switch (error.type) {
       DioExceptionType.connectionTimeout => 'The connection timed out.',
       DioExceptionType.sendTimeout => 'The request timed out while sending.',
@@ -49,7 +59,11 @@ class ApiException implements Exception {
       DioExceptionType.unknown => 'An unexpected network error occurred.',
     };
 
-    return ApiException(message, statusCode: statusCode);
+    return ApiException(
+      message,
+      statusCode: statusCode,
+      isRetryable: isRetryable,
+    );
   }
 
   @override

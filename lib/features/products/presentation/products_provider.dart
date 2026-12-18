@@ -5,6 +5,9 @@ import '../data/product_model.dart';
 import '../data/product_repository.dart';
 
 class ProductsProvider extends ChangeNotifier {
+  static const _maxRetryAttempts = 3;
+  static const _retryDelay = Duration(seconds: 1);
+
   ProductsProvider(this._repository);
 
   final ProductRepository _repository;
@@ -28,7 +31,7 @@ class ProductsProvider extends ChangeNotifier {
       return activeRequest;
     }
 
-    final request = _loadProducts();
+    final request = Future<void>.microtask(_loadProducts);
     _fetchRequest = request;
     return request;
   }
@@ -37,17 +40,30 @@ class ProductsProvider extends ChangeNotifier {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
-              
+
+    var retryAttempts = 0;
     try {
-      final products = await _repository.fetchProducts();
-      _products
-        ..clear()
-        ..addAll(products);
-      _hasFetched = true;
-    } on ApiException catch (error) {
-      _errorMessage = error.message;
-    } on FormatException catch (error) {
-      _errorMessage = error.message;
+      while (true) {
+        try {
+          final products = await _repository.fetchProducts();
+          _products
+            ..clear()
+            ..addAll(products);
+          _hasFetched = true;
+          return;
+        } on ApiException catch (error) {
+          if (!error.isRetryable || retryAttempts >= _maxRetryAttempts) {
+            _errorMessage = error.message;
+            return;
+          }
+
+          retryAttempts++;
+          await Future<void>.delayed(_retryDelay);
+        } on FormatException catch (error) {
+          _errorMessage = error.message;
+          return;
+        }
+      }
     } finally {
       _isLoading = false;
       _fetchRequest = null;

@@ -21,6 +21,7 @@ void main() {
     final firstRequest = provider.fetchProducts();
     final secondRequest = provider.fetchProducts();
 
+    await Future<void>.delayed(Duration.zero);
     expect(fetchCount, 1);
     expect(provider.isLoading, isTrue);
 
@@ -53,6 +54,53 @@ void main() {
     expect(provider.errorMessage, isNull);
     expect(provider.products, [_product]);
     expect(fetchCount, 2);
+  });
+
+  test(
+    'retries retryable failures three times, then allows a later fetch',
+    () async {
+      var fetchCount = 0;
+      final provider = ProductsProvider(
+        _FakeProductRepository(() async {
+          fetchCount++;
+          if (fetchCount <= 4) {
+            throw const ApiException(
+              'The server returned an error.',
+              isRetryable: true,
+            );
+          }
+          return [_product];
+        }),
+      );
+
+      await provider.fetchProducts();
+
+      expect(fetchCount, 4);
+      expect(provider.isLoading, isFalse);
+      expect(provider.errorMessage, 'The server returned an error.');
+
+      await provider.fetchProducts();
+
+      expect(fetchCount, 5);
+      expect(provider.errorMessage, isNull);
+      expect(provider.products, [_product]);
+    },
+  );
+
+  test('does not retry format errors', () async {
+    var fetchCount = 0;
+    final provider = ProductsProvider(
+      _FakeProductRepository(() async {
+        fetchCount++;
+        throw const FormatException('Invalid product data.');
+      }),
+    );
+
+    await provider.fetchProducts();
+
+    expect(fetchCount, 1);
+    expect(provider.isLoading, isFalse);
+    expect(provider.errorMessage, 'Invalid product data.');
   });
 }
 
