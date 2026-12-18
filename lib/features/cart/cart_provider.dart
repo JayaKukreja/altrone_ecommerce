@@ -40,6 +40,14 @@ class CartProvider extends ChangeNotifier {
     }
   }
 
+  void clearCart() {
+    if (_quantitiesByProductId.isEmpty) {
+      return;
+    }
+    _quantitiesByProductId.clear();
+    notifyListeners();
+  }
+
   double subtotalFor(Iterable<Product> products) {
     final pricesById = {
       for (final product in products) product.id: product.price,

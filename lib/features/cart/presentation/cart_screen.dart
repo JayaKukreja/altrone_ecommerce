@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../checkout/presentation/checkout_screen.dart';
 import '../../products/presentation/products_provider.dart';
 import '../cart_provider.dart';
 import 'widgets/cart_item_card.dart';
@@ -116,8 +117,10 @@ class _CartSummary extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Checkout coming soon')),
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CheckoutScreen(),
+                    ),
                   );
                 },
                 style: FilledButton.styleFrom(
