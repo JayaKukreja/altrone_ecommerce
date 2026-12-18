@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'features/cart/cart_provider.dart';
+import 'core/network/api_client.dart';
+import 'features/products/data/product_repository.dart';
 import 'features/products/presentation/products_provider.dart';
 
 class AltroneApp extends StatelessWidget {
@@ -12,7 +14,8 @@ class AltroneApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<ProductsProvider>(
-          create: (_) => ProductsProvider(),
+          create: (_) =>
+              ProductsProvider(ProductRepository(apiClient: ApiClient())),
         ),
         ChangeNotifierProvider<CartProvider>(create: (_) => CartProvider()),
       ],
