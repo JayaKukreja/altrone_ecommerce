@@ -94,7 +94,7 @@ Before running the application, ensure you have:
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/PreetJaisinghaniDev/altrone_ecommerce.git
 ```
 
 ### 2. Navigate to the project directory
