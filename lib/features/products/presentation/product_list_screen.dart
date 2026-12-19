@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../cart/cart_provider.dart';
 import '../../cart/presentation/cart_screen.dart';
+import 'product_details_screen.dart';
 import 'products_provider.dart';
 import 'widgets/product_card.dart';
 
@@ -163,6 +164,15 @@ class _ProductListScreenState extends State<ProductListScreen> {
                                 final product = visibleProducts[index];
                                 return ProductCard(
                                   product: product,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => ProductDetailsScreen(
+                                          product: product,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                   onAddToCart: () {
                                     context.read<CartProvider>().addProduct(
                                       product.id,

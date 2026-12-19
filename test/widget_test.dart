@@ -6,6 +6,7 @@ import 'package:altrone_ecommerce/features/cart/cart_provider.dart';
 import 'package:altrone_ecommerce/features/products/data/product_model.dart';
 import 'package:altrone_ecommerce/features/products/data/product_repository.dart';
 import 'package:altrone_ecommerce/features/products/presentation/product_list_screen.dart';
+import 'package:altrone_ecommerce/features/products/presentation/product_details_screen.dart';
 import 'package:altrone_ecommerce/features/products/presentation/products_provider.dart';
 
 void main() {
@@ -52,6 +53,7 @@ void main() {
     await tester.pump();
     expect(cartProvider.itemCount, 1);
     expect(cartProvider.quantities[_shirt.id], 1);
+    expect(find.text('Altrone Store'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Shopping cart'));
     await tester.pumpAndSettle();
@@ -62,6 +64,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Altrone Store'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
+  });
+
+  testWidgets('product card opens details and details can add to cart', (
+    WidgetTester tester,
+  ) async {
+    final productsProvider = ProductsProvider(_FakeProductRepository([_shirt]));
+    final cartProvider = CartProvider();
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: productsProvider),
+          ChangeNotifierProvider.value(value: cartProvider),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(useMaterial3: true),
+          home: const ProductListScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text(_shirt.title));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProductDetailsScreen), findsOneWidget);
+    expect(find.text(_shirt.category), findsOneWidget);
+    expect(find.text('\$25.50'), findsOneWidget);
+    expect(find.text('4.5'), findsOneWidget);
+    expect(find.text('(12 reviews)'), findsOneWidget);
+    expect(find.text(_shirt.description), findsOneWidget);
+
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Add to cart').last);
+    await tester.pump();
+    expect(cartProvider.itemCount, 1);
+    expect(find.text('${_shirt.title} added to cart'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Altrone Store'), findsOneWidget);
   });
 }
 
